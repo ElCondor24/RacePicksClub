@@ -1,0 +1,12 @@
+data/
+__pycache__/
+node_modules/
+.wrangler/
+dist/
+.dev.vars
+.env
+.cloudflare-build.json
+
+.next/
+.open-next/
+*.tsbuildinfo

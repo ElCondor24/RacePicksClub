@@ -1,0 +1,43 @@
+{
+  "name": "race-picks-club",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 8012",
+    "test": "node --experimental-sqlite --test tests/*.test.js",
+    "build": "next build --webpack",
+    "db:migrate:local": "node scripts/migrate-d1.mjs local",
+    "db:migrate:remote": "node scripts/migrate-d1.mjs remote",
+    "deploy": "wrangler deploy",
+    "predeploy": "node scripts/check-deploy.mjs && node scripts/migrate-d1.mjs remote --check --config wrangler.jsonc",
+    "deploy:cloudflare": "node scripts/cloudflare-config.mjs && node scripts/migrate-d1.mjs remote --check --config .cloudflare-build.json && opennextjs-cloudflare build && wrangler deploy --config .cloudflare-build.json",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "auth:issue": "node scripts/issue-login.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1",
+    "@tailwindcss/postcss": "^4.1.11",
+    "@types/node": "^22.17.1",
+    "@types/react": "^19.1.9",
+    "@types/react-dom": "^19.1.7",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.9.2",
+    "wrangler": "^4.171.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
+    "nanoid": "^5.1.5",
+    "next": "16.5.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "5.51.4"
+    }
+  }
+}

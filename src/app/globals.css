@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #111111;
+  --panel: #1c1c1c;
+  --line: #333333;
+  --ink: #f2eee6;
+  --muted: #9a948a;
+  --accent: #9b1c2c;
+  --paper: #f4efe4;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family:
+    "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP",
+    sans-serif;
+}
+
+.place-1 { background: rgba(201, 162, 39, 0.18); }
+.place-2 { background: rgba(90, 130, 200, 0.16); }
+.place-3 { background: rgba(166, 110, 64, 0.16); }
