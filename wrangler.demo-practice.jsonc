@@ -1,0 +1,7 @@
+{
+  "main": ".demo-practice/worker.mjs",
+  "compatibility_date": "2025-08-01",
+  "workers_dev": false,
+  "name": "race-picks-club-race-practice",
+  "preview_urls": false
+}
