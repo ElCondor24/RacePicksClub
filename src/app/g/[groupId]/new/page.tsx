@@ -1,6 +1,7 @@
 import { requireGroupPage } from "@/lib/group-access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { createRaceAction } from "@/lib/actions";
 import { NewRaceForm } from "@/components/new-race-form";
 import { getGroup, listGroupMembers } from "@/lib/db";
 
@@ -26,7 +27,7 @@ export default async function NewRacePage({
       <p className="mt-2 text-sm text-[#9a948a]">
         CSVでレース情報と出馬表を取り込み、別タブで参加メンバーと予想のルールを決めます。
       </p>
-      <NewRaceForm groupId={groupId} members={members} />
+      <NewRaceForm members={members} submitRaceAction={createRaceAction.bind(null, groupId)} />
     </main>
   );
 }

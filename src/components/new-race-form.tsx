@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { createRaceAction } from "@/lib/actions";
 import { AUTO_RULE_OPTIONS, DEFAULT_RULES } from "@/lib/auto-tickets";
 import { MAX_RACE_CSV, RACE_CSV_TEMPLATE, parseRaceImportCsv } from "@/lib/race-import-csv";
 import { deadlineMs, formatJstTime, toStartAtMs } from "@/lib/deadline";
@@ -22,12 +21,14 @@ function downloadCsv(data: string, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function NewRaceForm({ groupId, members }: {
-  groupId: string;
+export function NewRaceForm({ members, submitRaceAction, sampleCsv, browserOnly = false }: {
   members: GroupMember[];
+  submitRaceAction: (state: { error?: string }, data: FormData) => Promise<{ error?: string }>;
+  sampleCsv?: string;
+  browserOnly?: boolean;
 }) {
   const [tab, setTab] = useState<number>(0);
-  const [state, action, submitting] = useActionState(createRaceAction.bind(null, groupId), { error: "" });
+  const [state, action, submitting] = useActionState(submitRaceAction, { error: "" });
   const [csv, setCsv] = useState("");
   const [fileError, setFileError] = useState("");
   const [checked, setChecked] = useState<string[]>(() => members.slice(0, 12).map((m) => m.id));
@@ -113,7 +114,8 @@ export function NewRaceForm({ groupId, members }: {
               <input type="file" accept=".csv,text/csv,text/plain" className="block max-w-full"
                 onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void loadFile(file); }} />
             </label>
-            <button type="button" className={BUTTON} onClick={() => downloadCsv(RACE_CSV_TEMPLATE, "race-template.csv")}>CSVひな形をダウンロード</button>
+            <button type="button" className={BUTTON} onClick={() => downloadCsv(sampleCsv ?? RACE_CSV_TEMPLATE, "race-template.csv")}>CSVひな形をダウンロード</button>
+            {sampleCsv && <button type="button" className={BUTTON} onClick={() => { setCsv(sampleCsv); setFileError(""); }}>架空のサンプルを入れる</button>}
           </div>
         </fieldset>
         <label className="block text-sm">
@@ -143,7 +145,7 @@ export function NewRaceForm({ groupId, members }: {
 
       <section role="tabpanel" id="race-panel-1" aria-labelledby="race-tab-1" hidden={tab !== 1} className={PANEL}>
         <h2>参加メンバー</h2>
-        <p className="text-sm text-[#c8c2b8]">今回参加する人を2〜12人選んでください。新規メンバーはレース作成時にグループにも登録されます。</p>
+        <p className="text-sm text-[#c8c2b8]">今回参加する人を2〜12人選んでください。{!browserOnly && "新規メンバーはレース作成時にグループにも登録されます。"}</p>
         <div className="flex flex-wrap gap-3">
           {members.map((member) => <label key={member.id} className="flex items-center gap-2 border border-[#444] px-3 py-2 text-sm">
             <input type="checkbox" name="memberId" value={member.id} checked={checked.includes(member.id)}
@@ -160,13 +162,13 @@ export function NewRaceForm({ groupId, members }: {
               onClick={() => { setNameError(""); setNewNames(newNames.filter((item) => item !== name)); }}>{name}（新規）×</button>
           </span>)}
         </div>
-        <div className="flex gap-2">
+        {!browserOnly && <div className="flex gap-2">
           <input aria-label="新規メンバーの名前" maxLength={20} value={nameDraft}
             onChange={(e) => { setNameDraft(e.target.value); setNameError(""); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addName(); } }}
             placeholder="新規メンバーの名前" className={`min-w-0 flex-1 ${INPUT}`} />
           <button type="button" onClick={addName} className={BUTTON}>追加</button>
-        </div>
+        </div>}
         {nameError && <p className="text-sm text-[#f099a2]" role="alert">{nameError}</p>}
         <button type="button" className={BUTTON} onClick={() => { setTab(2); document.getElementById("race-tab-2")?.focus(); }}>予想のルールへ →</button>
       </section>
