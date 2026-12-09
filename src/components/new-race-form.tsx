@@ -29,7 +29,7 @@ export function NewRaceForm({ members, submitRaceAction, sampleCsv, browserOnly 
 }) {
   const [tab, setTab] = useState<number>(0);
   const [state, action, submitting] = useActionState(submitRaceAction, { error: "" });
-  const [csv, setCsv] = useState("");
+  const [csv, setCsv] = useState(() => browserOnly ? (sampleCsv ?? "") : "");
   const [fileError, setFileError] = useState("");
   const [checked, setChecked] = useState<string[]>(() => members.slice(0, 12).map((m) => m.id));
   const [newNames, setNewNames] = useState<string[]>([]);
