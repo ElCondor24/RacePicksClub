@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { addManualTicketsAction, type PurchaseActionState } from "@/lib/purchase-actions";
+import type { PurchaseActionState, addManualTicketsAction as AddManualTicketsAction } from "@/lib/purchase-actions";
 import {
   MAX_MANUAL_BATCH,
   MODE_LABELS,
@@ -76,6 +76,7 @@ export function TicketBuilder({
   usedBetPt,
   remainingPt,
   ownedKeys,
+  addAction,
 }: {
   groupId: string;
   race: RaceDetail;
@@ -85,6 +86,7 @@ export function TicketBuilder({
   usedBetPt: number;
   remainingPt: number;
   ownedKeys: string[];
+  addAction: typeof AddManualTicketsAction;
 }) {
   const [ticketType, setTicketType] = useState<TicketType>("trio");
   const [mode, setMode] = useState<SelectionMode>("box");
@@ -176,7 +178,7 @@ export function TicketBuilder({
     if (!canSubmit) return;
     start(async () => {
       try {
-        const result = await addManualTicketsAction(groupId, race.id, ticketType, fresh, betPt);
+        const result = await addAction(groupId, race.id, ticketType, fresh, betPt);
         setState(result);
         if (result.saved) setSelection(emptySelection(ticketType));
       } catch {

@@ -2,6 +2,7 @@ import { requireGroupPage } from "@/lib/group-access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PurchaseForms } from "@/components/purchase-forms";
+import { addManualTicketsAction, removeManualTicketAction, saveAutoBudgetAction, switchToManualPurchaseAction } from "@/lib/purchase-actions";
 import { DeadlineBadge } from "@/components/deadline-badge";
 import { getRace } from "@/lib/db";
 import { formatJstTime, isBeforeDeadline } from "@/lib/deadline";
@@ -57,6 +58,8 @@ export default async function PredictPage({
         ) : (
           <PurchaseForms
             groupId={groupId} race={race} member={me} marks={myMarks} tickets={mine}
+            addAction={addManualTicketsAction} removeAction={removeManualTicketAction}
+            saveBudgetAction={saveAutoBudgetAction} switchPurchaseAction={switchToManualPurchaseAction}
           />
         )}
       </div>

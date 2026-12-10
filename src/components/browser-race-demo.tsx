@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DemoRacePane } from "./demo-race-pane";
 import { NewRaceForm } from "./new-race-form";
 import {
-  addDemoRace, DEMO_MEMBERS, DEMO_RACE_LIMIT, DEMO_STORAGE_KEY, makeDemoSample, readDemoDay,
+  addDemoRace, DEMO_MEMBERS, DEMO_RACE_LIMIT, DEMO_STORAGE_KEY, makeDemoSample, readDemoDay, updateDemoRace,
 } from "@/lib/demo-race-creation";
 import { parseRaceImportCsv } from "@/lib/race-import-csv";
-import { AUTO_RULE_OPTIONS } from "@/lib/auto-tickets";
 
 export function BrowserRaceDemo() {
   const [day, setDay] = useState<ReturnType<typeof readDemoDay> | null>(null);
@@ -25,6 +25,7 @@ export function BrowserRaceDemo() {
         const current = readDemoDay(raw, now);
         if (raw && !current.races.length) window.localStorage.removeItem(DEMO_STORAGE_KEY);
         setDay(current);
+        setActive((old) => old !== null && old < current.races.length ? old : null);
         setSample(makeDemoSample(now));
         setStorageError(false);
         timer = window.setTimeout(refresh, current.resetAt - now + 10);
@@ -58,8 +59,6 @@ export function BrowserRaceDemo() {
   if (storageError) return <p role="alert">このブラウザーのサイトデータの保存が無効なため、レース作成を体験できません。</p>;
   if (!day) return <p role="status">体験スペースを読み込み中…</p>;
   const selected = active === null ? undefined : day.races[active];
-  const race = selected ? parseRaceImportCsv(selected.csv) : null;
-
   return (
     <>
       <p className="mt-4 text-sm text-[#c8c2b8]">今日の作成数：{day.races.length} / {DEMO_RACE_LIMIT} 件</p>
@@ -69,21 +68,14 @@ export function BrowserRaceDemo() {
             aria-pressed={i === active} onClick={() => setActive(i)}>{parseRaceImportCsv(saved.csv).title}</button>
         </li>)}
       </ul>}
-      {selected && race ? <section className="mt-6 space-y-3 border border-[#555] p-4">
-        <p role="status">このブラウザーにレースを作成しました。</p>
-        <h2 className="text-xl font-semibold">{race.title}</h2>
-        <p>{race.venue} {race.raceNumber} ／ {race.distance} ／ {race.raceDate} {race.startAt} JST</p>
-        <p>参加：{DEMO_MEMBERS.filter((member) => selected.memberIds.includes(member.id)).map((member) => member.name).join("、")}</p>
-        <p>付与：{selected.grantPt.toLocaleString("ja-JP")} PT／人</p>
-        <p>自動配分：{selected.autoRules
-          ? AUTO_RULE_OPTIONS.filter(([key]) => selected.autoRules![key] > 0)
-              .map(([key, name]) => `${name} ${selected.autoRules![key]}%`).join("、")
-          : "OFF"}</p>
-        <h3 className="font-semibold">出馬表</h3>
-        <ul>{race.horses.map((horse) => <li key={horse.num}>{horse.num}番 {horse.name} ／ {horse.jockey || "–"}</li>)}</ul>
-        {day.races.length < DEMO_RACE_LIMIT && <button type="button" className="border border-[#555] px-3 py-2"
-          onClick={() => { setActive(null); setFormKey((key) => key + 1); }}>もう1件作る</button>}
-      </section> : day.races.length < DEMO_RACE_LIMIT
+      {selected && active !== null ? <DemoRacePane key={day.resetAt + ":" + active} draft={selected} index={active}
+        onPlay={(memberId, play) => {
+          const next = updateDemoRace(window.localStorage.getItem(DEMO_STORAGE_KEY), day.resetAt, active, memberId, play, Date.now());
+          window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(next));
+          setDay(next);
+        }}
+        onAnother={day.races.length < DEMO_RACE_LIMIT ? () => { setActive(null); setFormKey((key) => key + 1); } : undefined}
+      /> : day.races.length < DEMO_RACE_LIMIT
         ? <NewRaceForm key={formKey} members={DEMO_MEMBERS} submitRaceAction={submitRaceAction} sampleCsv={sample} browserOnly />
         : <p className="mt-4" role="status">今日は3件作成済みです。既存のレースを選ぶか、次の初期化をお待ちください。</p>}
     </>

@@ -7,6 +7,7 @@ import { RaceBoard } from "@/components/race-board";
 import { RaceTabs } from "@/components/race-tabs";
 import { TicketList } from "@/components/ticket-list";
 import { getRace } from "@/lib/db";
+import { setMarkAction, saveCommentAction } from "@/lib/actions";
 import { canRegisterResult, isBeforeDeadline } from "@/lib/deadline";
 import { raceHeadline } from "@/lib/format";
 import { getSelectedMemberId } from "@/lib/session";
@@ -72,6 +73,8 @@ export default async function RacePage({
                   picks={picks}
                   selectedMemberId={isMember ? selectedMemberId : null}
                   openAtRender={open}
+                  markAction={setMarkAction}
+                  commentAction={saveCommentAction}
                 />
               ),
             },

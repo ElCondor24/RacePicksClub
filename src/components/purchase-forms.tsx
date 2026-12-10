@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { removeManualTicketAction, saveAutoBudgetAction, switchToManualPurchaseAction, type PurchaseActionState } from "@/lib/purchase-actions";
+import type { addManualTicketsAction, removeManualTicketAction, saveAutoBudgetAction, switchToManualPurchaseAction, PurchaseActionState } from "@/lib/purchase-actions";
 import { formatPt, parseCombo, ticketLabel, ticketSpec } from "@/lib/tickets";
 import type { Member, RaceDetail, Ticket } from "@/lib/types";
 import { TicketBuilder } from "./ticket-builder";
@@ -15,16 +15,20 @@ function Notice({ state }: { state: PurchaseActionState }) {
   return null;
 }
 
-export function PurchaseForms({ groupId, race, member, marks, tickets }: {
+export function PurchaseForms({ groupId, race, member, marks, tickets, addAction, removeAction, saveBudgetAction, switchPurchaseAction }: {
   groupId: string;
   race: RaceDetail;
   member: Member;
   marks: Record<string, string>;
   tickets: Ticket[];
+  addAction: typeof addManualTicketsAction;
+  removeAction: typeof removeManualTicketAction;
+  saveBudgetAction: typeof saveAutoBudgetAction;
+  switchPurchaseAction: typeof switchToManualPurchaseAction;
 }) {
   const raceId = race.id;
-  const [switchState, switchAction, switching] = useActionState(switchToManualPurchaseAction.bind(null, groupId, raceId), {});
-  const [budgetState, budgetAction, savingBudget] = useActionState(saveAutoBudgetAction.bind(null, groupId, raceId), {});
+  const [switchState, switchAction, switching] = useActionState(switchPurchaseAction.bind(null, groupId, raceId), {});
+  const [budgetState, budgetAction, savingBudget] = useActionState(saveBudgetAction.bind(null, groupId, raceId), {});
   const { grantPt, ptStep } = race;
   const autoLimitPt = Math.floor(member.purchaseLimitPt / ptStep) * ptStep;
   const suggestedPt = Math.min(Math.floor(grantPt / ptStep) * ptStep, autoLimitPt);
@@ -41,7 +45,7 @@ export function PurchaseForms({ groupId, race, member, marks, tickets }: {
         <h2 className="font-semibold">買い目の方式：手動</h2>
         <TicketBuilder groupId={groupId} race={race} marks={marks} memberName={member.name}
           carryPt={member.carryPt} usedBetPt={usedPt} remainingPt={member.remainingPt}
-          ownedKeys={tickets.map((ticket) => `${ticket.ticketType}:${ticket.combo}`)} />
+          addAction={addAction} ownedKeys={tickets.map((ticket) => `${ticket.ticketType}:${ticket.combo}`)} />
         {tickets.length ? (
           <section className="space-y-2 border border-[#444] p-4">
             <h2 className="font-semibold">登録済みの買い目</h2>
@@ -49,7 +53,7 @@ export function PurchaseForms({ groupId, race, member, marks, tickets }: {
               {tickets.map((ticket) => (
                 <li key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#444] pt-2 text-sm">
                   <span>{ticketLabel(ticket.ticketType)}：{parseCombo(ticket.combo).map(horseLabel).join(ticketSpec(ticket.ticketType).ordered ? " → " : " ／ ")}・{formatPt(ticket.betPt)} PT</span>
-                  <RemoveTicket groupId={groupId} raceId={raceId} ticketId={ticket.id} />
+                  <RemoveTicket groupId={groupId} raceId={raceId} ticketId={ticket.id} removeAction={removeAction} />
                 </li>
               ))}
             </ul>
@@ -92,8 +96,8 @@ export function PurchaseForms({ groupId, race, member, marks, tickets }: {
   );
 }
 
-function RemoveTicket({ groupId, raceId, ticketId }: { groupId: string; raceId: string; ticketId: string }) {
-  const [state, action, removing] = useActionState(removeManualTicketAction.bind(null, groupId, raceId), {});
+function RemoveTicket({ groupId, raceId, ticketId, removeAction }: { groupId: string; raceId: string; ticketId: string; removeAction: typeof removeManualTicketAction }) {
+  const [state, action, removing] = useActionState(removeAction.bind(null, groupId, raceId), {});
   return <form action={action}>
     <input type="hidden" name="ticketId" value={ticketId} />
     <button className={buttonClass} disabled={removing}>取り消す</button>

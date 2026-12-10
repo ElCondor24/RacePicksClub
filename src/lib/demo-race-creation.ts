@@ -1,5 +1,6 @@
 import { AUTO_RULE_OPTIONS, validateAutoRules } from "./auto-tickets";
 import { formatRaceImportCsv, MAX_RACE_CSV, parseRaceImportCsv } from "./race-import-csv";
+import { playDemoRace, readDemoPlays, type Plays } from "./demo-race-play";
 import type { GroupMember } from "./types";
 
 export const DEMO_STORAGE_KEY = "rpc-race-creation-v1";
@@ -27,11 +28,12 @@ export function makeDemoSample(now: number) {
   });
 }
 
-type DemoRace = {
+export type DemoRace = {
   csv: string;
   memberIds: string[];
   grantPt: number;
   autoRules: Record<string, number> | null;
+  plays?: Plays;
 };
 type DemoDay = { resetAt: number; races: DemoRace[] };
 
@@ -55,12 +57,14 @@ function validateRace(value: unknown): DemoRace {
     }
     validateAutoRules(autoRules);
   }
-  return { csv: formatRaceImportCsv(race), memberIds, grantPt, autoRules };
+  const cleaned = { csv: formatRaceImportCsv(race), memberIds, grantPt, autoRules };
+  const plays = (value as DemoRace).plays;
+  return plays ? { ...cleaned, plays: readDemoPlays(plays, cleaned) } : cleaned;
 }
 
 export function readDemoDay(raw: string | null, now: number): DemoDay {
   const resetAt = nextDemoReset(now);
-  if (raw && raw.length <= DEMO_RACE_LIMIT * MAX_RACE_CSV + 4096) {
+  if (raw && raw.length <= DEMO_RACE_LIMIT * (MAX_RACE_CSV + 140_000) + 4096) {
     try {
       const day = JSON.parse(raw);
       if (day.resetAt === resetAt && Array.isArray(day.races) && day.races.length <= DEMO_RACE_LIMIT) {
@@ -84,4 +88,13 @@ export function addDemoRace(raw: string | null, data: FormData, now: number): De
       : null,
   });
   return { ...day, races: [...day.races, race] };
+}
+
+export function updateDemoRace(raw: string | null, resetAt: number, index: number, memberId: string,
+  play: Parameters<typeof playDemoRace>[2], now: number): DemoDay {
+  const day = readDemoDay(raw, now);
+  const race = Number.isInteger(index) && index >= 0 ? day.races[index] : undefined;
+  if (resetAt !== day.resetAt || !race) throw new Error("体験データは初期化されました。レースを作り直してください");
+  const plays = playDemoRace(race, memberId, play, now);
+  return { ...day, races: day.races.map((r, n) => index === n ? { ...r, plays } : r) };
 }

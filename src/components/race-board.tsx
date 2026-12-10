@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { saveCommentAction, setMarkAction, type PredictionState } from "@/lib/actions";
+import type { PredictionState, saveCommentAction as SaveCommentAction, setMarkAction as SetMarkAction } from "@/lib/actions";
 import { deadlineMs, isBeforeDeadline } from "@/lib/deadline";
 import { MARK_OPTIONS, markClass } from "@/lib/marks";
 import type { Member, Pick, RaceDetail } from "@/lib/types";
@@ -28,6 +28,8 @@ export function RaceBoard({
   picks,
   selectedMemberId,
   openAtRender,
+  markAction,
+  commentAction,
 }: {
   groupId: string;
   race: RaceDetail;
@@ -35,6 +37,8 @@ export function RaceBoard({
   picks: Pick[];
   selectedMemberId: string | null;
   openAtRender: boolean;
+  markAction: typeof SetMarkAction;
+  commentAction: typeof SaveCommentAction;
 }) {
   const [locked, setLocked] = useState(false);
   const predictionsClosed = !openAtRender || locked;
@@ -154,7 +158,7 @@ export function RaceBoard({
                             disabled={pending}
                             onChange={(e) => {
                               const mark = e.target.value;
-                              start(async () => { await submitPrediction(() => setMarkAction(groupId, race.id, m.id, horse.num, mark)); });
+                              start(async () => { await submitPrediction(() => markAction(groupId, race.id, m.id, horse.num, mark)); });
                             }}
                             aria-label={`${m.name}の${horse.num}番の印`}
                             className={`h-9 w-full min-w-[6.5rem] border border-[#333] bg-[#111] px-1 text-sm ${markClass(mark)}`}
@@ -196,7 +200,7 @@ export function RaceBoard({
                     onSubmit={(e) => {
                       e.preventDefault();
                       start(async () => {
-                        const success = await submitPrediction(() => saveCommentAction(groupId, race.id, m.id, drafts[m.id] ?? ""));
+                        const success = await submitPrediction(() => commentAction(groupId, race.id, m.id, drafts[m.id] ?? ""));
                         if (success) setSaved((current) => ({ ...current, [m.id]: true }));
                       });
                     }}

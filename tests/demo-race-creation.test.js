@@ -58,3 +58,51 @@ test("practice creation rejects malformed CSV, unknown participants and invalid 
   assert.throws(() => addDemoRace(null, input, before), /100%/);
   assert.deepEqual(readDemoDay('{"resetAt":'+cutoff+',"races":[{"invalid":1}]}', before).races, []);
 });
+
+const { updateDemoRace } = load("demo-race-creation", {});
+const { demoRaceView } = load("demo-race-play", {});
+function autoForm() {
+  const input = form();
+  input.set("autoEnabled", "on");
+  for (const [key, value] of Object.entries({win:50,place:0,quinella:30,wide:20,exacta:0,trio:0,trifecta:0})) {
+    input.set("rule_" + key, String(value));
+  }
+  return input;
+}
+test("browser demo uses the normal marks, auto allocation and one-way manual switch", () => {
+  let d = addDemoRace(null, autoForm(), before);
+  const action = (member, c) => { d = updateDemoRace(JSON.stringify(d), d.resetAt, 0, member, c, before); };
+  const view = () => demoRaceView(readDemoDay(JSON.stringify(d), before).races[0], 0, []);
+  action("A", {kind:"mark",num:1,mark:"◎"});
+  action("A", {kind:"mark",num:2,mark:"○"});
+  assert.equal(view().tickets.length, 3);
+  assert.equal(view().members[0].remainingPt, 0);
+  action("A", {kind:"budget", value:"1000"});
+  assert.equal(view().members[0].remainingPt, 2000);
+  action("A", {kind:"manual"});
+  const initial = view().tickets;
+  action("A", {kind:"mark",num:3,mark:"◎"});
+  assert.deepEqual(view().tickets, initial);
+  assert.deepEqual(view().picks[0].marks, {"2":"○","3":"◎"});
+  action("B", {kind:"comment",comment:"練習コメント"});
+  assert.equal(view().picks[1].comment, "練習コメント");
+  action("A", {kind:"add",ticketType:"place",combos:["3"],pt:100});
+  assert.equal(view().members[0].remainingPt, 1900);
+  assert.throws(() => action("A", {kind:"add",ticketType:"place",combos:["3"],pt:100}), /登録済み/);
+  assert.throws(() => action("A", {kind:"add",ticketType:"win",combos:["1","2"],pt:2000}), /残りPT/);
+  action("A", {kind:"remove",ticketId:"A:place:3"});
+  assert.deepEqual(view().tickets, initial);
+  assert.throws(() => action("A", {kind:"budget",value:"1000"}), /自動/);
+  assert.throws(() => action("C", {kind:"mark",num:2,mark:"△"}), /参加メンバー/);
+  assert.throws(() => updateDemoRace(JSON.stringify(d),d.resetAt,0,"A",{kind:"comment",comment:"stale"},cutoff), /初期化/);
+});
+test("demo race changes stop exactly ten minutes before post time", () => {
+  const now = Date.parse("2026-12-10T06:29:59.999Z");
+  const data = form(now);
+  data.set("csv", makeDemoSample(now).replace("2026-12-11", "2026-12-10"));
+  let d = addDemoRace(null,data,now);
+  d = updateDemoRace(JSON.stringify(d),d.resetAt,0,"A",{kind:"mark",num:1,mark:"◎"},now);
+  for (const cmd of [{kind:"mark",num:1,mark:""}, {kind:"comment",comment:"x"}, {kind:"add",ticketType:"win",combos:["1"],pt:100}]) {
+    assert.throws(() => updateDemoRace(JSON.stringify(d),d.resetAt,0,"A",cmd,now+1), /締切/);
+  }
+});
